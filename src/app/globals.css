@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f7f5f0;
+  --bg-card: #ffffff;
+  --bg-raised: #efeae1;
+  --border-hairline: rgba(31, 27, 22, 0.09);
+  --text-primary: #1f1b16;
+  --text-secondary: #575047;
+  --text-muted: #787065;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --ease-out-calm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-background: var(--bg-page);
+  --color-foreground: var(--text-primary);
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Leelawadee UI", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+  font-feature-settings: "kern" 1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+select,
+a {
+  cursor: pointer;
+  transition-timing-function: var(--ease-out-calm);
+}
+
+@keyframes review-marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.review-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: review-marquee-ltr 46s linear infinite;
+  will-change: transform;
+}
+
+.review-marquee-viewport:hover .review-marquee-track,
+.review-marquee-viewport:focus-within .review-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-marquee-track {
+    animation: none;
+    transform: none;
+  }
+}

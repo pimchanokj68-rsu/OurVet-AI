@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  VET
+  ADMIN
+}
+
+enum Species {
+  DOG
+  CAT
+}
+
+enum ActivityLevel {
+  LOW
+  MODERATE
+  HIGH
+}
+
+enum LifeStage {
+  JUNIOR
+  ADULT
+  SENIOR
+  ALL_STAGES
+}
+
+model User {
+  id            Int             @id @default(autoincrement())
+  name          String
+  email         String          @unique
+  passwordHash  String
+  lineUserId    String?         @unique
+  avatarUrl     String?         @db.Text
+  role          Role            @default(OWNER)
+  licenseNo     String?
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  pets          Pet[]
+  verifiedFoods FoodProduct[]   @relation("VetVerifiedFoods")
+  triageCases   TriageCase[]    @relation("OwnerTriageCases")
+  reviewedCases TriageCase[]    @relation("VetReviewedCases")
+  reviews       UserReview[]
+}
+
+model Breed {
+  id            Int      @id @default(autoincrement())
+  species       Species
+  nameTh        String
+  nameEn        String
+  sizeCategory  String
+  minWeightKg   Float
+  maxWeightKg   Float
+  lifespanYears String
+  overview      String   @db.Text
+  nutritionNote String   @db.Text
+  geneticRisks  String   @db.Text
+  careChecklist String   @db.Text
+  updatedByRole String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  pets          Pet[]
+}
+
+model FoodProduct {
+  id                 Int       @id @default(autoincrement())
+  brand              String
+  name               String
+  species            Species
+  lifeStage          LifeStage
+  foodType           String
+  kcalPerKg          Int
+  proteinPct         Float
+  fatPct             Float
+  fiberPct           Float
+  bagSizeKg          Float
+  priceThb           Float
+  allergens          String    @db.Text
+  suitableConditions String    @db.Text
+  contraindications  String    @db.Text
+  highlights         String    @db.Text
+  vetVerified        Boolean   @default(false)
+  vetClinicalNote    String?   @db.Text
+  verifiedById       Int?
+  verifiedBy         User?     @relation("VetVerifiedFoods", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  selectedByPets     Pet[]
+}
+
+model VaccineTemplate {
+  id                    Int             @id @default(autoincrement())
+  species               Species
+  nameTh                String
+  nameEn                String
+  isCore                Boolean         @default(true)
+  recommendedAgeWeeks   Int
+  boosterIntervalMonths Int
+  description           String          @db.Text
+  estimatedCostThb      Int
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  records               VaccineRecord[]
+}
+
+model Pet {
+  id                Int             @id @default(autoincrement())
+  ownerId           Int
+  owner             User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name              String
+  species           Species
+  breedId           Int
+  breed             Breed           @relation(fields: [breedId], references: [id])
+  gender            String
+  birthDate         DateTime
+  weightKg          Float
+  bcsScore          Int             @default(5)
+  isNeutered        Boolean         @default(false)
+  activityLevel     ActivityLevel   @default(MODERATE)
+  mealsPerDay       Int             @default(2)
+  allergies         String          @db.Text
+  chronicConditions String          @db.Text
+  monthlyBudgetThb  Float
+  selectedFoodId    Int?
+  selectedFood      FoodProduct?    @relation(fields: [selectedFoodId], references: [id], onDelete: SetNull)
+  avatarEmoji       String          @default("DOG")
+  photoDataUrl      String?         @db.LongText
+  microchipNo       String?
+  coatColor         String?
+  bloodType         String?
+  primaryClinic     String?
+  clinicPhone       String?
+  notes             String?         @db.Text
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  vaccineRecords    VaccineRecord[]
+  weightLogs        WeightLog[]
+  triageCases       TriageCase[]
+  careReminders     CareReminder[]
+}
+
+model VaccineRecord {
+  id                Int             @id @default(autoincrement())
+  petId             Int
+  pet               Pet             @relation(fields: [petId], references: [id], onDelete: Cascade)
+  vaccineTemplateId Int
+  vaccineTemplate   VaccineTemplate @relation(fields: [vaccineTemplateId], references: [id], onDelete: Cascade)
+  administeredDate  DateTime
+  nextDueDate       DateTime
+  clinicName        String?
+  vetNote           String?
+  costPaidThb       Float?
+  createdAt         DateTime        @default(now())
+}
+
+model WeightLog {
+  id         Int      @id @default(autoincrement())
+  petId      Int
+  pet        Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  weightKg   Float
+  bcsScore   Int
+  recordedAt DateTime @default(now())
+  note       String?
+}
+
+model CareReminder {
+  id          Int      @id @default(autoincrement())
+  petId       Int
+  pet         Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  category    String   // MEDICATION, GROOMING, DEWORMING, CHECKUP
+  title       String
+  dueDate     DateTime
+  timeLabel   String   @default("09:00")
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model TriageCase {
+  id             Int      @id @default(autoincrement())
+  petId          Int
+  pet            Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  userId         Int
+  user           User     @relation("OwnerTriageCases", fields: [userId], references: [id], onDelete: Cascade)
+  scanMode       String   // SYMPTOM | FOOD_LABEL
+  category       String   // skin, eye, ear, digestive, mobility, food_label
+  symptomNote    String   @db.Text
+  imageDataUrl   String?  @db.LongText
+  urgencyLevel   String   // NORMAL | MONITOR | VET_SOON | EMERGENCY | PENDING_REVIEW | SAFE_FOOD | UNSAFE_FOOD
+  aiAssessment   String   @db.Text
+  vetStatus      String   @default("PENDING") // PENDING | REVIEWED
+  vetReviewNote  String?  @db.Text
+  reviewedById   Int?
+  reviewedBy     User?    @relation("VetReviewedCases", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model UserReview {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  authorName String
+  petLabel   String
+  breedLabel String
+  rating     Int      @default(5)
+  comment    String   @db.Text
+  createdAt  DateTime @default(now())
+}
