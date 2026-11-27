@@ -135,7 +135,14 @@ export default async function BackofficeLayout({
             <span className="flex w-4 shrink-0 justify-center">
               <Database className="h-4 w-4 text-[#15803d]" strokeWidth={1.5} />
             </span>
-            <span>MySQL 127.0.0.1:3307</span>
+            <span>
+              {(process.env.DATABASE_URL || "").includes("tidbcloud.com")
+                ? "TiDB Cloud (MySQL)"
+                : (process.env.DATABASE_URL || "").includes("127.0.0.1") ||
+                  (process.env.DATABASE_URL || "").includes("localhost")
+                ? "MySQL 127.0.0.1:3307"
+                : "Cloud MySQL"}
+            </span>
           </div>
           <LogoutButton variant="back" />
         </div>

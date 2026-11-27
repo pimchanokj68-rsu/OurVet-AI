@@ -10,9 +10,7 @@ export const prisma =
     log: ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;
 
 export function parseJsonArray<T = string>(raw: string | null | undefined): T[] {
   if (!raw) return [];
